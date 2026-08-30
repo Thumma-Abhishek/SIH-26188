@@ -1,0 +1,10 @@
+flask==3.0.0
+flask-cors==4.0.0
+pillow==10.1.0
+opencv-python-headless==4.8.1.78
+pytesseract==0.3.10
+easyocr==1.7.0
+passporteye==2.2.1
+deepface==0.0.79
+fpdf2==2.7.6
+numpy==1.26.2
