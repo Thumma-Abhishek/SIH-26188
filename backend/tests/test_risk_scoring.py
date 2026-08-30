@@ -1,10 +1,12 @@
 import os
 import sys
 import unittest
+import json
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from modules.risk_scorer import calculate_risk_score
+from modules.tamper_detector import detect_tampering
 from modules.validator import validate_document
 
 
@@ -14,6 +16,19 @@ def score(data, document_type, tampering=None):
 
 
 class RiskScoringTests(unittest.TestCase):
+    def test_tamper_result_is_json_serializable(self):
+        document = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+            'data', 'nepal', 'nepal_citizenship_clean_1.png',
+        )
+        result = detect_tampering(document)
+
+        json.dumps(result)
+        self.assertIsInstance(result['ela_detected'], bool)
+        self.assertIsInstance(result['ela_ratio'], (int, float))
+        self.assertIsInstance(result['photo_inconsistent'], bool)
+        self.assertIsInstance(result['photo_noise_diff'], (int, float))
+
     def test_fake_nepal_district_is_red_without_tampering_signal(self):
         result = score(
             {'document_type': 'nepal_citizenship', 'district': 'District 88'},

@@ -6,7 +6,7 @@ Combines all module outputs into a 0-100 risk score
 def calculate_risk_score(extracted_data, validation_results, tamper_results, face_result=None):
     """
     Calculate risk score (0-100) based on:
-    - Validation failures (geographic 60, format 40, dates 10, blacklist 30)
+    - Validation failures (geographic 75, format 40, dates 10, blacklist 30)
     - Tampering indicators (max 40 points)
     - Face mismatch (max 20 points)
     """
@@ -70,7 +70,7 @@ def score_from_validation(v):
     lower_errors = [error.lower() for error in errors]
 
     if not v.get('valid_district', True):
-        score += 60
+        score += 75
         reasons.append("District/constituency validation failed")
 
     has_separate_format_error = any(

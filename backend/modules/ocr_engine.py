@@ -12,7 +12,7 @@ import easyocr
 import cv2
 import numpy as np
 
-from modules.validator import VALID_NEPAL_DISTRICTS
+from modules.constants import VALID_NEPAL_DISTRICTS
 
 # Initialize EasyOCR reader (lazy load on first use)
 _easyocr_reader = None

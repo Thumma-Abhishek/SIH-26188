@@ -95,7 +95,7 @@ def error_level_analysis(image_path, quality=90, threshold=0.05):
 
         return {
             'ela_detected': bool(tamper_ratio > threshold),
-            'ela_ratio': round(tamper_ratio, 4),
+            'ela_ratio': float(round(tamper_ratio, 4)),
             'ela_threshold': threshold,
             # High-error areas are reviewer leads, not proof of alteration.
             'suspected_regions': find_tampered_regions(diff),
@@ -168,7 +168,7 @@ def photo_noise_analysis(image_path, photo_bbox=None, threshold=15.0):
 
         return {
             'photo_inconsistent': bool(noise_diff > threshold),
-            'photo_noise_diff': round(noise_diff, 2),
+            'photo_noise_diff': float(round(noise_diff, 2)),
             'photo_noise_threshold': threshold,
         }
     except Exception as e:
