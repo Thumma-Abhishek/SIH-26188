@@ -17,11 +17,18 @@ function UploadScreen({ onResult }) {
   const [docPreview, setDocPreview] = useState(null)
   const [selfie, setSelfie] = useState(null)
   const [selfiePreview, setSelfiePreview] = useState(null)
+  const [faceSource, setFaceSource] = useState('upload')
+  const [cameraState, setCameraState] = useState('idle')
+  const [cameraCapture, setCameraCapture] = useState(null)
+  const [cameraCapturePreview, setCameraCapturePreview] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [isDraggingDoc, setIsDraggingDoc] = useState(false)
   const docInputRef = useRef(null)
   const selfieInputRef = useRef(null)
+  const videoRef = useRef(null)
+  const streamRef = useRef(null)
+  const isMountedRef = useRef(true)
 
   useEffect(() => () => {
     if (docPreview) URL.revokeObjectURL(docPreview)
@@ -30,6 +37,33 @@ function UploadScreen({ onResult }) {
   useEffect(() => () => {
     if (selfiePreview) URL.revokeObjectURL(selfiePreview)
   }, [selfiePreview])
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      streamRef.current?.getTracks().forEach(track => track.stop())
+    }
+  }, [])
+
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach(track => track.stop())
+    streamRef.current = null
+    if (videoRef.current) videoRef.current.srcObject = null
+  }
+
+  const clearCameraCapture = () => {
+    if (cameraCapturePreview) URL.revokeObjectURL(cameraCapturePreview)
+    setCameraCapture(null)
+    setCameraCapturePreview(null)
+    setCameraState('idle')
+  }
+
+  const clearSelectedSelfie = () => {
+    if (selfiePreview) URL.revokeObjectURL(selfiePreview)
+    setSelfie(null)
+    setSelfiePreview(null)
+  }
 
   const handleDocFile = (file) => {
     if (!file) return
@@ -75,10 +109,131 @@ function UploadScreen({ onResult }) {
         setError('Please upload a valid selfie image file')
         return
       }
+      stopCamera()
+      clearCameraCapture()
       if (selfiePreview) URL.revokeObjectURL(selfiePreview)
       setSelfie(file)
       setSelfiePreview(URL.createObjectURL(file))
+      setFaceSource('upload')
+      setError(null)
     }
+  }
+
+  const getCameraError = (cameraError) => {
+    switch (cameraError?.name) {
+      case 'NotAllowedError':
+      case 'SecurityError':
+        return 'Camera permission was denied. Allow camera access in your browser settings and try again.'
+      case 'NotFoundError':
+        return 'No camera is available on this device. You can upload a photo instead.'
+      case 'NotReadableError':
+        return 'The camera is already in use by another application. Close it and try again.'
+      case 'OverconstrainedError':
+        return 'The requested camera is unavailable. Try uploading a photo instead.'
+      default:
+        return 'Unable to start the camera. Use HTTPS or localhost and check that a camera is available.'
+    }
+  }
+
+  const startCamera = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('Camera capture is not supported by this browser. Upload a photo instead.')
+      return
+    }
+
+    stopCamera()
+    clearCameraCapture()
+    setFaceSource('camera')
+    setError(null)
+    setCameraState('starting')
+
+    try {
+      // Render the video element before a stream is attached to it.
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'user' } },
+      })
+
+      if (!isMountedRef.current || !videoRef.current) {
+        stream.getTracks().forEach(track => track.stop())
+        return
+      }
+
+      streamRef.current = stream
+      videoRef.current.srcObject = stream
+      await videoRef.current.play()
+      setCameraState('live')
+    } catch (cameraError) {
+      stopCamera()
+      setCameraState('idle')
+      setError(getCameraError(cameraError))
+    }
+  }
+
+  const capturePhoto = () => {
+    const video = videoRef.current
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setError('Camera preview is not ready yet. Please wait a moment and try again.')
+      return
+    }
+
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    const context = canvas.getContext('2d')
+    if (!context) {
+      setError('Could not prepare the captured photo. Please try again or upload a photo instead.')
+      return
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+
+    canvas.toBlob(blob => {
+      if (!isMountedRef.current) {
+        stopCamera()
+        return
+      }
+      if (!blob) {
+        setError('Could not capture a photo. Please try again or upload a photo instead.')
+        return
+      }
+
+      const capturedFile = new File(
+        [blob],
+        `camera-selfie-${Date.now()}.jpg`,
+        { type: 'image/jpeg' },
+      )
+      setCameraCapture(capturedFile)
+      setCameraCapturePreview(URL.createObjectURL(capturedFile))
+      stopCamera()
+      setCameraState('captured')
+    }, 'image/jpeg', 0.9)
+  }
+
+  const useCapturedPhoto = () => {
+    if (!cameraCapture) return
+
+    if (selfiePreview) URL.revokeObjectURL(selfiePreview)
+    setSelfie(cameraCapture)
+    setSelfiePreview(URL.createObjectURL(cameraCapture))
+    if (cameraCapturePreview) URL.revokeObjectURL(cameraCapturePreview)
+    setCameraCapture(null)
+    setCameraCapturePreview(null)
+    setCameraState('idle')
+    setFaceSource('camera')
+    setError(null)
+  }
+
+  const cancelCamera = () => {
+    stopCamera()
+    clearCameraCapture()
+  }
+
+  const selectUploadPhoto = () => {
+    stopCamera()
+    clearCameraCapture()
+    setFaceSource('upload')
+    selfieInputRef.current?.click()
   }
 
   const handleSubmit = async () => {
@@ -110,6 +265,7 @@ function UploadScreen({ onResult }) {
     } catch (err) {
       setError('Network error. Is the backend running on port 5000?')
     } finally {
+      stopCamera()
       setLoading(false)
     }
   }
@@ -214,39 +370,65 @@ function UploadScreen({ onResult }) {
             </div>
           </div>
 
-          {/* Selfie Upload */}
+          {/* Face verification */}
           <div style={{ marginBottom: 24 }}>
             <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#555', marginBottom: 8 }}>
-              Live Selfie <span style={{ color: '#888', fontWeight: 400 }}>(optional)</span>
+              Face Verification <span style={{ color: '#888', fontWeight: 400 }}>(optional)</span>
             </label>
-            <div
-              onClick={() => selfieInputRef.current?.click()}
-              style={{
-                border: '2px dashed ' + (selfiePreview ? '#4caf50' : '#ccc'),
-                borderRadius: 10,
-                padding: '20px 16px',
-                textAlign: 'center',
-                cursor: 'pointer',
-                background: selfiePreview ? '#f1f8e9' : '#fafafa'
-              }}
-            >
-              {selfiePreview ? (
-                <img src={selfiePreview} alt="Selfie preview" style={{ maxWidth: '100%', maxHeight: 140, borderRadius: 6 }} />
-              ) : (
-                <>
-                  <Camera size={28} style={{ color: '#888', marginBottom: 6 }} />
-                  <p style={{ fontSize: 13, color: '#666' }}>Click to capture/upload selfie</p>
-                </>
-              )}
-              <input
-                ref={selfieInputRef}
-                type="file"
-                accept=".png,.jpg,.jpeg,.gif,.bmp,.tiff,.webp"
-                capture="user"
-                onChange={handleSelfieChange}
-                style={{ display: 'none' }}
-              />
+            <p style={{ fontSize: 12, color: '#777', margin: '0 0 10px' }}>Choose how to provide a face image.</p>
+            <div style={{ display: 'flex', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+              <button type="button" onClick={startCamera} disabled={loading} style={faceSource === 'camera' ? selectedFaceButton : faceButton}>
+                <Camera size={16} /> Use Camera
+              </button>
+              <button type="button" onClick={selectUploadPhoto} disabled={loading} style={faceSource === 'upload' ? selectedFaceButton : faceButton}>
+                <Upload size={16} /> Upload Photo
+              </button>
             </div>
+
+            <input
+              ref={selfieInputRef}
+              type="file"
+              accept=".png,.jpg,.jpeg"
+              onChange={handleSelfieChange}
+              style={{ display: 'none' }}
+            />
+
+            {(cameraState === 'starting' || cameraState === 'live') && (
+              <div style={facePanelStyle}>
+                <video ref={videoRef} autoPlay playsInline muted aria-label="Live camera preview" style={mediaStyle} />
+                {cameraState === 'starting' ? (
+                  <div style={cameraActionsStyle}>
+                    <span style={{ fontSize: 13, color: '#555', alignSelf: 'center' }}>Requesting camera access…</span>
+                    <button type="button" onClick={cancelCamera} style={secondaryFaceButton}>Cancel Camera</button>
+                  </div>
+                ) : (
+                  <div style={cameraActionsStyle}>
+                    <button type="button" onClick={capturePhoto} style={primaryFaceButton}>Capture Photo</button>
+                    <button type="button" onClick={cancelCamera} style={secondaryFaceButton}>Cancel Camera</button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {cameraState === 'captured' && cameraCapturePreview && (
+              <div style={facePanelStyle}>
+                <img src={cameraCapturePreview} alt="Captured camera photo" style={mediaStyle} />
+                <div style={cameraActionsStyle}>
+                  <button type="button" onClick={startCamera} style={secondaryFaceButton}>Retake</button>
+                  <button type="button" onClick={useCapturedPhoto} style={primaryFaceButton}>Use This Photo</button>
+                </div>
+              </div>
+            )}
+
+            {cameraState === 'idle' && selfiePreview && (
+              <div style={facePanelStyle}>
+                <img src={selfiePreview} alt="Selected face preview" style={mediaStyle} />
+                <div style={cameraActionsStyle}>
+                  <button type="button" onClick={selectUploadPhoto} style={secondaryFaceButton}>Replace Photo</button>
+                  <button type="button" onClick={clearSelectedSelfie} style={secondaryFaceButton}>Remove Photo</button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Error */}
@@ -339,3 +521,36 @@ function UploadScreen({ onResult }) {
 }
 
 export default UploadScreen
+
+const faceButton = {
+  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 12px',
+  borderRadius: 7, border: '1px solid #b8c1d1', background: 'white', color: '#1a237e',
+  cursor: 'pointer', fontSize: 13, fontWeight: 600,
+}
+
+const selectedFaceButton = {
+  ...faceButton, border: '1px solid #1a237e', background: '#e8eaf6',
+}
+
+const facePanelStyle = {
+  border: '2px dashed #4caf50', borderRadius: 10, padding: 12,
+  textAlign: 'center', background: '#f8fbf8',
+}
+
+const mediaStyle = {
+  width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 7, background: '#222',
+}
+
+const cameraActionsStyle = {
+  display: 'flex', justifyContent: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap',
+}
+
+const primaryFaceButton = {
+  padding: '9px 12px', borderRadius: 7, border: 'none', background: '#1a237e',
+  color: 'white', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+}
+
+const secondaryFaceButton = {
+  padding: '9px 12px', borderRadius: 7, border: '1px solid #b8c1d1', background: 'white',
+  color: '#1a237e', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+}

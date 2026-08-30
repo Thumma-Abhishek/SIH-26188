@@ -8,7 +8,7 @@ def calculate_risk_score(extracted_data, validation_results, tamper_results, fac
     Calculate risk score (0-100) based on:
     - Validation failures (geographic 75, format 40, dates 10, blacklist 30)
     - Tampering indicators (max 40 points)
-    - Face mismatch (max 20 points)
+    - Face mismatch (75 points) or verification uncertainty (35 points)
     """
     score = 0
     reasons = []
@@ -31,11 +31,11 @@ def calculate_risk_score(extracted_data, validation_results, tamper_results, fac
         score += 15
         reasons.append("Photo region noise inconsistent with document")
 
-    # === FACE MISMATCH (max 20) ===
-    if face_result is not None:
-        if not face_result.get('match', True):
-            score += 20
-            reasons.append("Face verification failed — possible impersonation")
+    # === FACE VERIFICATION ===
+    face_penalty, face_reason = score_from_face(face_result)
+    score += face_penalty
+    if face_reason:
+        reasons.append(face_reason)
 
     # Cap at 100
     final_score = min(score, 100)
@@ -59,7 +59,7 @@ def calculate_risk_score(extracted_data, validation_results, tamper_results, fac
         'breakdown': {
             'validation_penalty': validation_score,
             'tampering_penalty': min(score_from_tampering(tamper_results), 40),
-            'face_penalty': 20 if (face_result and not face_result.get('match')) else 0,
+            'face_penalty': face_penalty,
         }
     }
 
@@ -106,3 +106,15 @@ def score_from_tampering(t):
     if t.get('metadata_edited'): s += 10
     if t.get('photo_inconsistent'): s += 15
     return s
+
+def score_from_face(face_result):
+    if face_result is None:
+        return 0, None
+
+    if face_result.get('status') == 'error':
+        return 35, "Face verification unavailable — manual review required"
+
+    if face_result.get('match') is False:
+        return 75, "Face verification failed — possible impersonation"
+
+    return 0, None

@@ -1,0 +1,56 @@
+﻿{
+  "document_type": "indian_passport",
+  "extracted_data": {
+    "dob": "",
+    "document_type": "passport",
+    "expiry": "",
+    "given_names": "AMA\nANURAG\nNATIONALITY",
+    "nationality": "",
+    "passport_number": "",
+    "sex": "",
+    "surname": ""
+  },
+  "face_verification": {
+    "confidence": 1.0,
+    "distance": 0.0,
+    "match": true,
+    "model": "Facenet",
+    "status": "matched",
+    "threshold": 0.4
+  },
+  "report_url": "/api/report?path=report_20260830_184643_197962_e89ddd76.pdf",
+  "risk_action": "CLEAR \u2014 Proceed",
+  "risk_breakdown": {
+    "face_penalty": 0,
+    "tampering_penalty": 15,
+    "validation_penalty": 0
+  },
+  "risk_level": "GREEN",
+  "risk_reasons": [
+    "Photo region noise inconsistent with document"
+  ],
+  "risk_score": 15,
+  "success": true,
+  "tampering": {
+    "ela_detected": false,
+    "ela_ratio": 0.0059,
+    "ela_threshold": 0.05,
+    "metadata_edited": false,
+    "metadata_software": null,
+    "photo_inconsistent": true,
+    "photo_noise_diff": 28.73,
+    "photo_noise_threshold": 15.0,
+    "suspected_regions": [],
+    "tamper_detected": true
+  },
+  "timestamp": "2026-08-30T18:46:43.204833",
+  "validation": {
+    "errors": [],
+    "valid_dates": true,
+    "valid_district": true,
+    "valid_format": true,
+    "warnings": [
+      "Passport number not extracted"
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+﻿{
+  "document_type": "nepal_citizenship",
+  "extracted_data": {
+    "citizenship_no": "4101-12345671",
+    "district": "",
+    "dob": "",
+    "document_type": "nepal_citizenship",
+    "father_name": "",
+    "name": "Anita Sharma"
+  },
+  "face_verification": {
+    "confidence": 0.1004,
+    "distance": 0.8996,
+    "match": false,
+    "model": "Facenet",
+    "threshold": 0.4
+  },
+  "report_url": "/api/report?path=report_20260830_162440_242697_88b2b731.pdf",
+  "risk_action": "HIGH RISK \u2014 Detain and investigate",
+  "risk_breakdown": {
+    "face_penalty": 20,
+    "tampering_penalty": 30,
+    "validation_penalty": 75
+  },
+  "risk_level": "RED",
+  "risk_reasons": [
+    "District/constituency validation failed",
+    "Digital manipulation detected (ELA)",
+    "Photo region noise inconsistent with document",
+    "Face verification failed \u2014 possible impersonation"
+  ],
+  "risk_score": 100,
+  "success": true,
+  "tampering": {
+    "ela_detected": true,
+    "ela_ratio": 0.1292,
+    "ela_threshold": 0.05,
+    "metadata_edited": false,
+    "metadata_software": null,
+    "photo_inconsistent": true,
+    "photo_noise_diff": 19.57,
+    "photo_noise_threshold": 15.0,
+    "suspected_regions": [
+      {
+        "area": 549889,
+        "height": 630,
+        "width": 880,
+        "x": 10,
+        "y": 10
+      }
+    ],
+    "tamper_detected": true
+  },
+  "timestamp": "2026-08-30T16:24:40.257923",
+  "validation": {
+    "district_validation_is_definitive": false,
+    "errors": [],
+    "valid_dates": true,
+    "valid_district": false,
+    "valid_format": true,
+    "warnings": [
+      "District not extracted"
+    ]
+  }
+}

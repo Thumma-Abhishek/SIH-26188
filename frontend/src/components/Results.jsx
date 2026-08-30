@@ -30,6 +30,10 @@ function ResultsScreen({ result, onBack }) {
     }
   }
 
+  const faceStatus = result.face_verification?.status
+  const faceIsError = faceStatus === 'error'
+  const faceIsMatch = result.face_verification?.match === true
+
   return (
     <div>
       {/* Back button */}
@@ -164,12 +168,12 @@ function ResultsScreen({ result, onBack }) {
               <div style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 padding: '14px 16px', borderRadius: 10,
-                background: result.face_verification.match ? '#e8f5e9' : '#ffebee',
+                background: faceIsMatch ? '#e8f5e9' : faceIsError ? '#fff8e1' : '#ffebee',
                 marginBottom: 16
               }}>
                 <span style={{ fontSize: 15, fontWeight: 600 }}>Match Result</span>
-                <span style={{ fontSize: 16, fontWeight: 'bold', color: result.face_verification.match ? '#2e7d32' : '#c62828' }}>
-                  {result.face_verification.match ? '✅ MATCH' : '❌ MISMATCH'}
+                <span style={{ fontSize: 16, fontWeight: 'bold', color: faceIsMatch ? '#2e7d32' : faceIsError ? '#e65100' : '#c62828' }}>
+                  {faceIsMatch ? '✅ MATCH' : faceIsError ? '⚠ UNAVAILABLE' : '❌ MISMATCH'}
                 </span>
               </div>
               <div style={{ display: 'grid', gap: 8 }}>

@@ -148,11 +148,17 @@ def generate_report(data, validation, tampering, face, risk, doc_type, output_di
     # Face Verification
     if face:
         pdf.add_section('Face Verification')
-        pdf.add_field('Match Result', 'MATCH' if face.get('match') else 'MISMATCH',
-                       color=(0, 150, 0) if face.get('match') else (200, 0, 0))
+        face_is_match = face.get('match') is True
+        face_is_error = face.get('status') == 'error'
+        face_result = 'MATCH' if face_is_match else 'UNAVAILABLE' if face_is_error else 'MISMATCH'
+        face_color = (0, 150, 0) if face_is_match else (200, 150, 0) if face_is_error else (200, 0, 0)
+        pdf.add_field('Match Result', face_result, color=face_color)
         pdf.add_field('Confidence', f"{face.get('confidence', 0) * 100:.1f}%")
         pdf.add_field('Model', face.get('model', 'Unknown'))
-        if not face.get('match'):
+        if face_is_error:
+            pdf.add_warning('Face Verification Unavailable',
+                'The face verification service could not determine a match. Manual review is required.')
+        elif not face_is_match:
             pdf.add_violation('Identity Mismatch', 
                 'Live photo does not match document photo. Possible impersonation or photo replacement.')
 

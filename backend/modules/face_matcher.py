@@ -22,6 +22,7 @@ def verify_identity(document_image_path, live_selfie_path,
         is_match = random.random() > 0.3
         return {
             'match': is_match,
+            'status': 'matched' if is_match else 'mismatched',
             'confidence': round(random.uniform(0.1, 0.9), 4),
             'threshold': 0.4,
             'model': f'{model_name} (MOCK)',
@@ -36,9 +37,11 @@ def verify_identity(document_image_path, live_selfie_path,
             detector_backend=detector_backend,
             enforce_detection=False,  # Don't fail if face not detected
         )
+        is_match = bool(result.get('verified', False))
 
         return {
-            'match': result.get('verified', False),
+            'match': is_match,
+            'status': 'matched' if is_match else 'mismatched',
             'confidence': round(1 - result.get('distance', 1), 4),
             'threshold': result.get('threshold', 0.4),
             'model': model_name,
@@ -46,7 +49,8 @@ def verify_identity(document_image_path, live_selfie_path,
         }
     except Exception as e:
         return {
-            'match': False,
+            'match': None,
+            'status': 'error',
             'confidence': 0,
             'threshold': 0.4,
             'model': model_name,
