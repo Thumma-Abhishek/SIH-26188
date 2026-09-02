@@ -63,6 +63,4 @@ Frontend (React) → Flask API → Modules:
 4. Upload passport + mismatched selfie → RED
 5. Show Dashboard stats
 
-## Team
 
-Built in 36 hours for SIH26188 — SSB Border Document Verification.
