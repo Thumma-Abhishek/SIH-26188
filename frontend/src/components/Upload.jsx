@@ -1,14 +1,15 @@
 import React, { useEffect, useState, useRef } from 'react'
-import { Upload, Camera, FileText, Shield, AlertTriangle } from 'lucide-react'
+import { Upload, Camera, FileText, Shield, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { palette, button, surface, formLabel, formControl, helpText, neutralPillStyle, semanticPillStyle } from '../styles'
 
 const API_URL = '/api'
 
 const DOC_TYPES = [
-  { value: 'nepal_citizenship', label: '🇳🇵 Nepalese Citizenship', desc: 'Citizenship Certificate' },
-  { value: 'bhutan_cid', label: '🇧🇹 Bhutanese CID', desc: 'Citizen Identity Card' },
-  { value: 'indian_epic', label: '🇮🇳 Indian Voter ID (EPIC)', desc: 'Electors Photo Identity Card' },
-  { value: 'indian_passport', label: '🇮🇳 Indian Passport', desc: 'Machine Readable Passport' },
-  { value: 'foreign_passport', label: '🌍 Foreign Passport + Visa', desc: 'Passport with Indian Visa' },
+  { value: 'nepal_citizenship', label: 'Nepalese Citizenship', desc: 'Citizenship Certificate' },
+  { value: 'bhutan_cid', label: 'Bhutanese CID', desc: 'Citizen Identity Card' },
+  { value: 'indian_epic', label: 'Indian Voter ID (EPIC)', desc: 'Electors Photo Identity Card' },
+  { value: 'indian_passport', label: 'Indian Passport', desc: 'Machine Readable Passport' },
+  { value: 'foreign_passport', label: 'Foreign Passport + Visa', desc: 'Passport with Indian Visa' },
 ]
 
 function UploadScreen({ onResult }) {
@@ -148,7 +149,6 @@ function UploadScreen({ onResult }) {
     setCameraState('starting')
 
     try {
-      // Render the video element before a stream is attached to it.
       await new Promise(resolve => requestAnimationFrame(resolve))
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
@@ -271,93 +271,113 @@ function UploadScreen({ onResult }) {
   }
 
   const selectedDoc = DOC_TYPES.find(d => d.value === docType)
+  const docAttached = !!docPreview
+  const faceAttached = !!selfiePreview
 
   return (
     <div>
-      {/* Hero */}
-      <div style={{
-        background: 'linear-gradient(135deg, #1a237e 0%, #3949ab 100%)',
-        borderRadius: 16,
-        padding: '40px 32px',
-        color: 'white',
-        marginBottom: 24,
-        textAlign: 'center'
-      }}>
-        <Shield size={48} style={{ marginBottom: 12, opacity: 0.9 }} />
-        <h2 style={{ fontSize: 28, marginBottom: 8 }}>AI-Powered Border Document Screening</h2>
-        <p style={{ opacity: 0.85, fontSize: 15, maxWidth: 600, margin: '0 auto' }}>
-          Verify Nepalese, Bhutanese, and Indian documents in seconds.
-          Detect tampering, validate fields, and match faces against live selfies.
+      {/* Page header */}
+      <div
+        style={{
+          background: palette.white,
+          border: `1px solid ${palette.border}`,
+          borderLeft: `4px solid ${palette.accent}`,
+          borderRadius: 4,
+          padding: '20px 24px',
+          marginBottom: 20,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
+          <Shield size={22} color={palette.navy} aria-hidden="true" />
+          <h2 style={{ fontSize: 20, margin: 0, color: palette.navy, fontWeight: 700, letterSpacing: '0.01em' }}>
+            Document Intake
+          </h2>
+          <span style={neutralPillStyle()}>Step 1 of 4</span>
+        </div>
+        <p style={{ fontSize: 14, color: palette.slate500, margin: 0, maxWidth: 720 }}>
+          Provide a clear scan of the travel or identity document. Optionally add a live face image for biometric verification. All processing is performed against the SSB review workstation backend.
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+          gap: 20,
+        }}
+      >
         {/* Left: Upload Form */}
-        <div style={{
-          background: 'white',
-          borderRadius: 12,
-          padding: 28,
-          boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-        }}>
-          <h3 style={{ fontSize: 18, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <FileText size={20} /> Document Upload
+        <section style={surface.card} aria-labelledby="upload-form-title">
+          <h3 id="upload-form-title" style={surface.panelTitle}>
+            <FileText size={16} aria-hidden="true" /> Document Upload
           </h3>
 
           {/* Document Type */}
           <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#555', marginBottom: 8 }}>
-              Document Type
+            <label htmlFor="doc-type" style={formLabel}>
+              Document Type <span aria-hidden="true" style={{ color: palette.fail }}>*</span>
             </label>
             <select
+              id="doc-type"
               value={docType}
               onChange={(e) => setDocType(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '12px 16px',
-                borderRadius: 8,
-                border: '1px solid #ddd',
-                fontSize: 14,
-                background: 'white',
-                cursor: 'pointer'
-              }}
+              style={formControl}
             >
               {DOC_TYPES.map(t => (
-                <option key={t.value} value={t.value}>{t.label} — {t.desc}</option>
+                <option key={t.value} value={t.value}>
+                  {t.label} — {t.desc}
+                </option>
               ))}
             </select>
-            <p style={{ fontSize: 12, color: '#888', marginTop: 6 }}>
+            <p style={helpText}>
               Selected: <strong>{selectedDoc?.desc}</strong>
             </p>
           </div>
 
           {/* Document Image Upload */}
           <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#555', marginBottom: 8 }}>
-              Document Image <span style={{ color: '#e53935' }}>*</span>
+            <label style={formLabel}>
+              Document Image <span aria-hidden="true" style={{ color: palette.fail }}>*</span>
             </label>
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Upload document image"
               onClick={() => docInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  docInputRef.current?.click()
+                }
+              }}
               onDragOver={handleDocDragOver}
               onDragLeave={handleDocDragLeave}
               onDrop={handleDocDrop}
               style={{
-                border: '2px dashed ' + (isDraggingDoc ? '#ff9800' : docPreview ? '#4caf50' : '#ccc'),
-                borderRadius: 10,
-                padding: '24px 16px',
+                border: `1px dashed ${isDraggingDoc ? palette.accent : palette.borderStrong}`,
+                borderRadius: 4,
+                padding: '20px 16px',
                 textAlign: 'center',
-                cursor: 'pointer',
-                background: isDraggingDoc ? '#fff3e0' : docPreview ? '#f1f8e9' : '#fafafa',
-                transition: 'all 0.2s',
-                boxShadow: isDraggingDoc ? '0 0 0 3px rgba(255, 152, 0, 0.15)' : 'none'
+                cursor: loading ? 'not-allowed' : 'pointer',
+                background: isDraggingDoc ? palette.accentSoft : palette.slate50,
+                outline: 'none',
               }}
             >
               {docPreview ? (
-                <img src={docPreview} alt="Document preview" style={{ maxWidth: '100%', maxHeight: 180, borderRadius: 6 }} />
+                <img
+                  src={docPreview}
+                  alt="Document preview"
+                  style={{ maxWidth: '100%', maxHeight: 180, borderRadius: 4, border: `1px solid ${palette.slate200}` }}
+                />
               ) : (
                 <>
-                  <Upload size={32} style={{ color: '#888', marginBottom: 8 }} />
-                  <p style={{ fontSize: 14, color: '#666' }}>Click to upload document image</p>
-                  <p style={{ fontSize: 12, color: '#999' }}>PNG, JPG, JPEG up to 16MB</p>
+                  <Upload size={28} style={{ color: palette.slate400, marginBottom: 8 }} aria-hidden="true" />
+                  <p style={{ fontSize: 14, color: palette.slate700, margin: '4px 0' }}>
+                    Click or drag a document image here
+                  </p>
+                  <p style={{ fontSize: 12, color: palette.slate500, margin: 0 }}>
+                    PNG, JPG, JPEG up to 16 MB
+                  </p>
                 </>
               )}
               <input
@@ -366,22 +386,58 @@ function UploadScreen({ onResult }) {
                 accept=".png,.jpg,.jpeg,.gif,.bmp,.tiff,.webp"
                 onChange={handleDocChange}
                 style={{ display: 'none' }}
+                aria-hidden="true"
               />
             </div>
+            {docAttached && (
+              <p style={{ ...helpText, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <CheckCircle2 size={14} color={semanticPillStyle('PASS').color} aria-hidden="true" />
+                Document image attached and ready for screening.
+              </p>
+            )}
           </div>
 
           {/* Face verification */}
-          <div style={{ marginBottom: 24 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#555', marginBottom: 8 }}>
-              Face Verification <span style={{ color: '#888', fontWeight: 400 }}>(optional)</span>
-            </label>
-            <p style={{ fontSize: 12, color: '#777', margin: '0 0 10px' }}>Choose how to provide a face image.</p>
-            <div style={{ display: 'flex', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-              <button type="button" onClick={startCamera} disabled={loading} style={faceSource === 'camera' ? selectedFaceButton : faceButton}>
-                <Camera size={16} /> Use Camera
+          <fieldset
+            style={{
+              border: `1px solid ${palette.slate200}`,
+              borderRadius: 4,
+              padding: 16,
+              marginBottom: 20,
+            }}
+          >
+            <legend style={{ ...formLabel, marginBottom: 0, padding: '0 6px' }}>
+              Face Verification <span style={{ color: palette.slate500, fontWeight: 400 }}>(optional)</span>
+            </legend>
+            <p style={{ fontSize: 12, color: palette.slate500, margin: '4px 0 10px' }}>
+              Choose how to provide a face image.
+            </p>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={startCamera}
+                disabled={loading}
+                style={{
+                  ...(faceSource === 'camera' ? button.primary : button.secondary),
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <Camera size={16} aria-hidden="true" /> Use Camera
               </button>
-              <button type="button" onClick={selectUploadPhoto} disabled={loading} style={faceSource === 'upload' ? selectedFaceButton : faceButton}>
-                <Upload size={16} /> Upload Photo
+              <button
+                type="button"
+                onClick={selectUploadPhoto}
+                disabled={loading}
+                style={{
+                  ...(faceSource === 'upload' ? button.primary : button.secondary),
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <Upload size={16} aria-hidden="true" /> Upload Photo
               </button>
             </div>
 
@@ -391,20 +447,34 @@ function UploadScreen({ onResult }) {
               accept=".png,.jpg,.jpeg"
               onChange={handleSelfieChange}
               style={{ display: 'none' }}
+              aria-hidden="true"
             />
 
             {(cameraState === 'starting' || cameraState === 'live') && (
               <div style={facePanelStyle}>
-                <video ref={videoRef} autoPlay playsInline muted aria-label="Live camera preview" style={mediaStyle} />
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  aria-label="Live camera preview"
+                  style={mediaStyle}
+                />
                 {cameraState === 'starting' ? (
                   <div style={cameraActionsStyle}>
-                    <span style={{ fontSize: 13, color: '#555', alignSelf: 'center' }}>Requesting camera access…</span>
-                    <button type="button" onClick={cancelCamera} style={secondaryFaceButton}>Cancel Camera</button>
+                    <span style={{ fontSize: 13, color: palette.slate500 }}>Requesting camera access…</span>
+                    <button type="button" onClick={cancelCamera} style={button.secondary}>
+                      Cancel Camera
+                    </button>
                   </div>
                 ) : (
                   <div style={cameraActionsStyle}>
-                    <button type="button" onClick={capturePhoto} style={primaryFaceButton}>Capture Photo</button>
-                    <button type="button" onClick={cancelCamera} style={secondaryFaceButton}>Cancel Camera</button>
+                    <button type="button" onClick={capturePhoto} style={button.primary}>
+                      Capture Photo
+                    </button>
+                    <button type="button" onClick={cancelCamera} style={button.secondary}>
+                      Cancel Camera
+                    </button>
                   </div>
                 )}
               </div>
@@ -412,39 +482,59 @@ function UploadScreen({ onResult }) {
 
             {cameraState === 'captured' && cameraCapturePreview && (
               <div style={facePanelStyle}>
-                <img src={cameraCapturePreview} alt="Captured camera photo" style={mediaStyle} />
+                <img
+                  src={cameraCapturePreview}
+                  alt="Captured camera photo"
+                  style={mediaStyle}
+                />
                 <div style={cameraActionsStyle}>
-                  <button type="button" onClick={startCamera} style={secondaryFaceButton}>Retake</button>
-                  <button type="button" onClick={useCapturedPhoto} style={primaryFaceButton}>Use This Photo</button>
+                  <button type="button" onClick={startCamera} style={button.secondary}>
+                    Retake
+                  </button>
+                  <button type="button" onClick={useCapturedPhoto} style={button.primary}>
+                    Use This Photo
+                  </button>
                 </div>
               </div>
             )}
 
             {cameraState === 'idle' && selfiePreview && (
               <div style={facePanelStyle}>
-                <img src={selfiePreview} alt="Selected face preview" style={mediaStyle} />
+                <img
+                  src={selfiePreview}
+                  alt="Selected face preview"
+                  style={mediaStyle}
+                />
                 <div style={cameraActionsStyle}>
-                  <button type="button" onClick={selectUploadPhoto} style={secondaryFaceButton}>Replace Photo</button>
-                  <button type="button" onClick={clearSelectedSelfie} style={secondaryFaceButton}>Remove Photo</button>
+                  <button type="button" onClick={selectUploadPhoto} style={button.secondary}>
+                    Replace Photo
+                  </button>
+                  <button type="button" onClick={clearSelectedSelfie} style={button.secondary}>
+                    Remove Photo
+                  </button>
                 </div>
               </div>
             )}
-          </div>
+          </fieldset>
 
           {/* Error */}
           {error && (
-            <div style={{
-              background: '#ffebee',
-              color: '#c62828',
-              padding: '12px 16px',
-              borderRadius: 8,
-              marginBottom: 16,
-              fontSize: 13,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8
-            }}>
-              <AlertTriangle size={16} /> {error}
+            <div
+              role="alert"
+              style={{
+                background: semanticPillStyle('FAIL').background,
+                color: semanticPillStyle('FAIL').color,
+                border: `1px solid ${semanticPillStyle('FAIL').border}`,
+                padding: '10px 14px',
+                borderRadius: 4,
+                marginBottom: 16,
+                fontSize: 13,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <AlertTriangle size={16} aria-hidden="true" /> {error}
             </div>
           )}
 
@@ -452,105 +542,113 @@ function UploadScreen({ onResult }) {
           <button
             onClick={handleSubmit}
             disabled={loading}
+            aria-busy={loading || undefined}
             style={{
+              ...(loading ? button.primaryDisabled : button.primary),
               width: '100%',
-              padding: '14px',
-              background: loading ? '#ccc' : '#ff9800',
-              color: 'white',
-              border: 'none',
-              borderRadius: 8,
-              fontSize: 16,
-              fontWeight: 600,
-              cursor: loading ? 'not-allowed' : 'pointer',
-              transition: 'all 0.2s'
+              padding: '12px 18px',
+              fontSize: 15,
             }}
           >
-            {loading ? 'Analyzing Document...' : '🔍 Screen Document'}
+            {loading ? 'Analyzing document…' : 'Screen document'}
           </button>
-        </div>
+          <p style={{ ...helpText, textAlign: 'center' }}>
+            Document {docAttached ? 'ready' : 'required'} · Face image {faceAttached ? 'attached' : 'optional'}
+          </p>
+        </section>
 
         {/* Right: Info Panel */}
-        <div style={{
-          background: 'white',
-          borderRadius: 12,
-          padding: 28,
-          boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-        }}>
-          <h3 style={{ fontSize: 18, marginBottom: 20 }}>How It Works</h3>
+        <aside style={surface.card} aria-labelledby="how-it-works-title">
+          <h3 id="how-it-works-title" style={surface.panelTitle}>
+            How It Works
+          </h3>
 
           {[
-            { step: 1, title: 'OCR Extraction', desc: 'Tesseract/EasyOCR reads all text fields from the document image.' },
+            { step: 1, title: 'OCR Extraction', desc: 'Tesseract / EasyOCR reads all text fields from the document image.' },
             { step: 2, title: 'Field Validation', desc: 'Checks district codes, CID formats, EPIC numbers against official databases.' },
             { step: 3, title: 'Tamper Detection', desc: 'ELA + metadata analysis detects digital manipulation and photo replacement.' },
-            { step: 4, title: 'Face Verification', desc: 'DeepFace compares document photo with live selfie (if provided).' },
-            { step: 5, title: 'Risk Scoring', desc: 'Weighted 0-100 score with GREEN/YELLOW/RED classification.' },
+            { step: 4, title: 'Face Verification', desc: 'DeepFace compares the document photo with a live selfie when provided.' },
+            { step: 5, title: 'Risk Scoring', desc: 'Weighted 0–100 score mapped to LOW / MEDIUM / HIGH risk.' },
           ].map(item => (
-            <div key={item.step} style={{ display: 'flex', gap: 14, marginBottom: 18 }}>
-              <div style={{
-                width: 32, height: 32, borderRadius: '50%',
-                background: '#e8eaf6', color: '#1a237e',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontWeight: 'bold', fontSize: 14, flexShrink: 0
-              }}>{item.step}</div>
+            <div key={item.step} style={{ display: 'flex', gap: 14, marginBottom: 16, alignItems: 'flex-start' }}>
+              <div
+                aria-hidden="true"
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 4,
+                  background: palette.slate100,
+                  color: palette.navy,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  fontSize: 13,
+                  flexShrink: 0,
+                  border: `1px solid ${palette.slate200}`,
+                }}
+              >
+                {item.step}
+              </div>
               <div>
-                <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 2 }}>{item.title}</p>
-                <p style={{ fontSize: 13, color: '#666', lineHeight: 1.5 }}>{item.desc}</p>
+                <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 2, color: palette.slate900 }}>
+                  {item.title}
+                </p>
+                <p style={{ fontSize: 13, color: palette.slate500, margin: 0, lineHeight: 1.5 }}>
+                  {item.desc}
+                </p>
               </div>
             </div>
           ))}
 
-          <div style={{
-            background: '#fff3e0',
-            borderRadius: 8,
-            padding: 16,
-            marginTop: 8,
-            borderLeft: '4px solid #ff9800'
-          }}>
-            <p style={{ fontSize: 13, color: '#e65100', fontWeight: 600, marginBottom: 4 }}>
-              ⚡ Hackathon Tip
+          <div
+            style={{
+              background: palette.slate50,
+              borderRadius: 4,
+              padding: 14,
+              marginTop: 8,
+              border: `1px solid ${palette.slate200}`,
+              borderLeft: `3px solid ${palette.accent}`,
+            }}
+          >
+            <p style={{ fontSize: 12, fontWeight: 700, color: palette.navy, margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Demo Tip
             </p>
-            <p style={{ fontSize: 12, color: '#666', lineHeight: 1.5 }}>
-              Use the synthetic documents from <code>sih26188_demo_documents/</code> to test.
-              Try the "fake district 88" Nepal citizenship — it should trigger RED.
+            <p style={{ fontSize: 12, color: palette.slate700, margin: 0, lineHeight: 1.5 }}>
+              Use the synthetic documents in <code>sih26188_demo_documents/</code> to exercise
+              the system. The fake-district Nepalese citizenship sample is intended to
+              produce a HIGH risk outcome.
             </p>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   )
 }
 
-export default UploadScreen
-
-const faceButton = {
-  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 12px',
-  borderRadius: 7, border: '1px solid #b8c1d1', background: 'white', color: '#1a237e',
-  cursor: 'pointer', fontSize: 13, fontWeight: 600,
-}
-
-const selectedFaceButton = {
-  ...faceButton, border: '1px solid #1a237e', background: '#e8eaf6',
-}
-
 const facePanelStyle = {
-  border: '2px dashed #4caf50', borderRadius: 10, padding: 12,
-  textAlign: 'center', background: '#f8fbf8',
+  border: `1px solid ${palette.slate300}`,
+  borderRadius: 4,
+  padding: 12,
+  textAlign: 'center',
+  background: palette.slate50,
 }
 
 const mediaStyle = {
-  width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 7, background: '#222',
+  width: '100%',
+  maxHeight: 220,
+  objectFit: 'cover',
+  borderRadius: 4,
+  background: '#222',
+  border: `1px solid ${palette.slate200}`,
 }
 
 const cameraActionsStyle = {
-  display: 'flex', justifyContent: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap',
+  display: 'flex',
+  justifyContent: 'center',
+  gap: 8,
+  marginTop: 10,
+  flexWrap: 'wrap',
 }
 
-const primaryFaceButton = {
-  padding: '9px 12px', borderRadius: 7, border: 'none', background: '#1a237e',
-  color: 'white', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-}
-
-const secondaryFaceButton = {
-  padding: '9px 12px', borderRadius: 7, border: '1px solid #b8c1d1', background: 'white',
-  color: '#1a237e', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-}
+export default UploadScreen

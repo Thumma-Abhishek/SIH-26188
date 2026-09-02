@@ -1,5 +1,19 @@
 import React, { useEffect, useState } from 'react'
-import { Shield, AlertTriangle, CheckCircle, XCircle, Clock, FileText } from 'lucide-react'
+import {
+  Shield,
+  AlertTriangle,
+  CheckCircle,
+  XCircle,
+  Clock,
+  FileText,
+} from 'lucide-react'
+import {
+  palette,
+  surface,
+  neutralPillStyle,
+  semanticPillStyle,
+  levelToBucket,
+} from '../styles'
 
 const API_URL = '/api'
 
@@ -50,175 +64,335 @@ function Dashboard() {
     }
   }, [])
 
-  const statCards = stats ? [
-    { label: 'Total Screened', value: stats.total_screened, icon: <FileText size={24} />, color: '#1a237e', bg: '#e8eaf6' },
-    { label: 'Clear', value: stats.clear, icon: <CheckCircle size={24} />, color: '#2e7d32', bg: '#e8f5e9' },
-    { label: 'Suspicious', value: stats.suspicious, icon: <AlertTriangle size={24} />, color: '#e65100', bg: '#fff8e1' },
-    { label: 'Forged', value: stats.forged, icon: <XCircle size={24} />, color: '#c62828', bg: '#ffebee' },
-  ] : []
+  const statCards = stats
+    ? [
+        {
+          label: 'Total Screened',
+          value: stats.total_screened,
+          icon: <FileText size={20} aria-hidden="true" />,
+          kind: 'neutral',
+        },
+        {
+          label: 'Clear',
+          value: stats.clear,
+          icon: <CheckCircle size={20} aria-hidden="true" />,
+          kind: 'pass',
+        },
+        {
+          label: 'Suspicious',
+          value: stats.suspicious,
+          icon: <AlertTriangle size={20} aria-hidden="true" />,
+          kind: 'warn',
+        },
+        {
+          label: 'Forged',
+          value: stats.forged,
+          icon: <XCircle size={20} aria-hidden="true" />,
+          kind: 'fail',
+        },
+      ]
+    : []
 
   const loadingCardValue = '—'
 
   return (
     <div>
-      <h2 style={{ fontSize: 22, marginBottom: 24, color: '#1a237e' }}>
-        <Shield size={24} style={{ display: 'inline', marginRight: 8, verticalAlign: 'middle' }} />
-        Screening Dashboard
-      </h2>
+      <header
+        style={{
+          background: palette.white,
+          border: `1px solid ${palette.border}`,
+          borderLeft: `4px solid ${palette.accent}`,
+          borderRadius: 4,
+          padding: '20px 24px',
+          marginBottom: 20,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          flexWrap: 'wrap',
+        }}
+      >
+        <Shield size={22} color={palette.navy} aria-hidden="true" />
+        <h2
+          style={{
+            fontSize: 20,
+            margin: 0,
+            color: palette.navy,
+            fontWeight: 700,
+            letterSpacing: '0.01em',
+            flex: 1,
+            minWidth: 200,
+          }}
+        >
+          Screening Dashboard
+        </h2>
+        <span style={neutralPillStyle()}>Operational view</span>
+      </header>
 
       {error && (
-        <div style={{
-          background: '#ffebee',
-          color: '#c62828',
-          border: '1px solid #ef9a9a',
-          borderRadius: 10,
-          padding: '12px 16px',
-          marginBottom: 20,
-          fontSize: 13
-        }}>
+        <div
+          role="alert"
+          style={{
+            background: semanticPillStyle('FAIL').background,
+            color: semanticPillStyle('FAIL').color,
+            border: `1px solid ${semanticPillStyle('FAIL').border}`,
+            borderRadius: 4,
+            padding: '10px 14px',
+            marginBottom: 16,
+            fontSize: 13,
+          }}
+        >
           {error}
         </div>
       )}
 
       {/* Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, marginBottom: 32 }}>
-        {(loading ? [
-          { label: 'Total Screened', color: '#1a237e', bg: '#e8eaf6', icon: <FileText size={24} /> },
-          { label: 'Clear', color: '#2e7d32', bg: '#e8f5e9', icon: <CheckCircle size={24} /> },
-          { label: 'Suspicious', color: '#e65100', bg: '#fff8e1', icon: <AlertTriangle size={24} /> },
-          { label: 'Forged', color: '#c62828', bg: '#ffebee', icon: <XCircle size={24} /> },
-        ] : statCards).map(card => (
-          <div key={card.label} style={{
-            background: card.bg,
-            borderRadius: 12,
-            padding: 24,
-            textAlign: 'center',
-            border: `2px solid ${card.color}`,
-            transition: 'transform 0.2s',
-            cursor: 'default'
-          }}>
-            <div style={{ color: card.color, marginBottom: 8 }}>{card.icon}</div>
-            <h3 style={{ fontSize: 32, fontWeight: 'bold', color: card.color, marginBottom: 4 }}>{loading ? loadingCardValue : card.value}</h3>
-            <p style={{ fontSize: 13, color: '#555', fontWeight: 500 }}>{card.label}</p>
-          </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          gap: 16,
+          marginBottom: 24,
+        }}
+      >
+        {(loading
+          ? [
+              { label: 'Total Screened', kind: 'neutral', icon: <FileText size={20} aria-hidden="true" /> },
+              { label: 'Clear', kind: 'pass', icon: <CheckCircle size={20} aria-hidden="true" /> },
+              { label: 'Suspicious', kind: 'warn', icon: <AlertTriangle size={20} aria-hidden="true" /> },
+              { label: 'Forged', kind: 'fail', icon: <XCircle size={20} aria-hidden="true" /> },
+            ]
+          : statCards
+        ).map(card => (
+          <StatCard
+            key={card.label}
+            label={card.label}
+            value={loading ? loadingCardValue : card.value}
+            icon={card.icon}
+            kind={card.kind}
+          />
         ))}
       </div>
 
       {/* Today's Stats */}
       {stats?.today && (
-        <div style={{
-          background: 'white',
-          borderRadius: 12,
-          padding: 24,
-          marginBottom: 32,
-          boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-        }}>
-          <h3 style={{ fontSize: 16, fontWeight: 600, color: '#1a237e', marginBottom: 16 }}>
-            <Clock size={18} style={{ display: 'inline', marginRight: 8, verticalAlign: 'middle' }} />
-            Today's Activity
+        <section style={{ ...surface.card, marginBottom: 24 }} aria-labelledby="today-title">
+          <h3 id="today-title" style={surface.panelTitle}>
+            <Clock size={16} aria-hidden="true" /> Today's activity
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
-            {[
-              { label: 'Screened Today', value: stats.today.total, color: '#1a237e' },
-              { label: 'Clear', value: stats.today.clear, color: '#2e7d32' },
-              { label: 'Suspicious', value: stats.today.suspicious, color: '#e65100' },
-              { label: 'Forged', value: stats.today.forged, color: '#c62828' },
-            ].map(item => (
-              <div key={item.label} style={{ textAlign: 'center', padding: '12px', borderRadius: 8, background: '#f5f5f5' }}>
-                <p style={{ fontSize: 24, fontWeight: 'bold', color: item.color }}>{item.value}</p>
-                <p style={{ fontSize: 12, color: '#666' }}>{item.label}</p>
-              </div>
-            ))}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+              gap: 12,
+            }}
+          >
+            <TodayStat label="Screened today" value={stats.today.total} kind="neutral" />
+            <TodayStat label="Clear" value={stats.today.clear} kind="pass" />
+            <TodayStat label="Suspicious" value={stats.today.suspicious} kind="warn" />
+            <TodayStat label="Forged" value={stats.today.forged} kind="fail" />
           </div>
-        </div>
+        </section>
       )}
 
       {/* Recent Screenings Table */}
-      <div style={{
-        background: 'white',
-        borderRadius: 12,
-        padding: 24,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-      }}>
-        <h3 style={{ fontSize: 16, fontWeight: 600, color: '#1a237e', marginBottom: 16 }}>
-          <FileText size={18} style={{ display: 'inline', marginRight: 8, verticalAlign: 'middle' }} />
-          Recent Screenings
+      <section style={surface.card} aria-labelledby="recent-title">
+        <h3 id="recent-title" style={surface.panelTitle}>
+          <FileText size={16} aria-hidden="true" /> Recent screenings
         </h3>
 
         {loading ? (
-          <div style={{ fontSize: 14, color: '#666', padding: '12px 0' }}>Loading recent screenings...</div>
+          <div style={{ fontSize: 13, color: palette.slate500, padding: '8px 0' }}>
+            Loading recent screenings…
+          </div>
         ) : recent.length === 0 ? (
-          <div style={{ fontSize: 14, color: '#666', padding: '12px 0' }}>No recent screenings available.</div>
+          <div style={{ fontSize: 13, color: palette.slate500, padding: '8px 0' }}>
+            No recent screenings available.
+          </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ borderBottom: '2px solid #e0e0e0' }}>
-                {['Time', 'Document', 'Type', 'Risk Score', 'Level', 'Action'].map(h => (
-                  <th key={h} style={{ textAlign: 'left', padding: '12px 8px', fontSize: 12, color: '#888', fontWeight: 600, textTransform: 'uppercase' }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((row, i) => {
-                const levelColors = { GREEN: '#2e7d32', YELLOW: '#e65100', RED: '#c62828' }
-                return (
-                  <tr key={i} style={{ borderBottom: '1px solid #f0f0f0' }}>
-                    <td style={{ padding: '12px 8px', fontSize: 13, color: '#555' }}>{row.time}</td>
-                    <td style={{ padding: '12px 8px', fontSize: 13, fontWeight: 500, color: '#333' }}>{row.document}</td>
-                    <td style={{ padding: '12px 8px' }}>
-                      <span style={{
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
+              <thead>
+                <tr style={{ borderBottom: `2px solid ${palette.slate200}` }}>
+                  {['Time', 'Document', 'Type', 'Risk Score', 'Level', 'Action'].map(h => (
+                    <th
+                      key={h}
+                      style={{
+                        textAlign: 'left',
+                        padding: '10px 8px',
                         fontSize: 11,
-                        padding: '4px 10px',
-                        borderRadius: 12,
-                        background: '#e8eaf6',
-                        color: '#1a237e',
-                        fontWeight: 500
-                      }}>{row.type}</span>
-                    </td>
-                    <td style={{ padding: '12px 8px', fontSize: 13, fontWeight: 600 }}>{row.risk}/100</td>
-                    <td style={{ padding: '12px 8px' }}>
-                      <span style={{
-                        fontSize: 11,
-                        padding: '4px 12px',
-                        borderRadius: 12,
-                        background: levelColors[row.level] + '20',
-                        color: levelColors[row.level],
-                        fontWeight: 600
-                      }}>{row.level}</span>
-                    </td>
-                    <td style={{ padding: '12px 8px', fontSize: 13, color: '#555' }}>{row.action}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                        color: palette.slate500,
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                      }}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {recent.map((row, i) => {
+                  const bucket = levelToBucket(row.level)
+                  return (
+                    <tr key={i} style={{ borderBottom: `1px solid ${palette.slate100}` }}>
+                      <td style={{ padding: '10px 8px', fontSize: 13, color: palette.slate700 }}>
+                        {row.time}
+                      </td>
+                      <td style={{ padding: '10px 8px', fontSize: 13, fontWeight: 600, color: palette.slate900 }}>
+                        {row.document}
+                      </td>
+                      <td style={{ padding: '10px 8px' }}>
+                        <span style={neutralPillStyle()}>{row.type}</span>
+                      </td>
+                      <td style={{ padding: '10px 8px', fontSize: 13, fontWeight: 600 }}>
+                        {row.risk}/100
+                      </td>
+                      <td style={{ padding: '10px 8px' }}>
+                        <RiskCell bucket={bucket} />
+                      </td>
+                      <td style={{ padding: '10px 8px', fontSize: 13, color: palette.slate700 }}>
+                        {row.action}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
+      </section>
 
-      {/* System Status */}
-      <div style={{
-        background: '#e8f5e9',
-        borderRadius: 12,
-        padding: 20,
-        marginTop: 24,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 16
-      }}>
-        <div style={{
-          width: 12, height: 12, borderRadius: '50%',
-          background: '#4caf50',
-          boxShadow: '0 0 0 4px rgba(76,175,80,0.3)'
-        }} />
-        <div>
-          <p style={{ fontSize: 14, fontWeight: 600, color: '#2e7d32', margin: 0 }}>System Operational</p>
-          <p style={{ fontSize: 12, color: '#555', margin: '4px 0 0 0' }}>
-            All modules (OCR, Validation, Tamper Detection, Face Verification) are active.
+      {/* System status — neutral */}
+      <section
+        style={{
+          ...surface.card,
+          marginTop: 24,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 16,
+          flexWrap: 'wrap',
+        }}
+        aria-labelledby="system-title"
+      >
+        <span style={neutralPillStyle()} aria-label="System status">
+          SYSTEM ONLINE
+        </span>
+        <div style={{ flex: 1, minWidth: 220 }}>
+          <h3
+            id="system-title"
+            style={{
+              fontSize: 14,
+              fontWeight: 700,
+              color: palette.slate900,
+              margin: '0 0 4px',
+            }}
+          >
+            All modules active
+          </h3>
+          <p style={{ fontSize: 13, color: palette.slate500, margin: 0, lineHeight: 1.5 }}>
+            OCR, validation, tamper detection, and face verification services are responding to the SSB review workstation.
           </p>
         </div>
-      </div>
+      </section>
     </div>
   )
+}
+
+function StatCard({ label, value, icon, kind }) {
+  const accent =
+    kind === 'pass'
+      ? semantic.pass
+      : kind === 'warn'
+      ? semantic.warn
+      : kind === 'fail'
+      ? semantic.fail
+      : palette.navy
+  return (
+    <div
+      style={{
+        background: palette.white,
+        border: `1px solid ${palette.border}`,
+        borderTop: `3px solid ${accent}`,
+        borderRadius: 4,
+        padding: 18,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: accent, marginBottom: 8 }}>
+        {icon}
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.05em',
+            color: palette.slate500,
+          }}
+        >
+          {label}
+        </span>
+      </div>
+      <p
+        style={{
+          fontSize: 28,
+          fontWeight: 700,
+          color: palette.slate900,
+          margin: 0,
+          lineHeight: 1.1,
+        }}
+      >
+        {value}
+      </p>
+    </div>
+  )
+}
+
+function TodayStat({ label, value, kind }) {
+  const accent =
+    kind === 'pass'
+      ? semantic.pass
+      : kind === 'warn'
+      ? semantic.warn
+      : kind === 'fail'
+      ? semantic.fail
+      : palette.navy
+  return (
+    <div
+      style={{
+        textAlign: 'left',
+        padding: 12,
+        borderRadius: 4,
+        background: palette.slate50,
+        border: `1px solid ${palette.slate200}`,
+        borderLeft: `3px solid ${accent}`,
+      }}
+    >
+      <p
+        style={{
+          fontSize: 22,
+          fontWeight: 700,
+          color: accent,
+          margin: 0,
+          lineHeight: 1.1,
+        }}
+      >
+        {value}
+      </p>
+      <p style={{ fontSize: 12, color: palette.slate500, margin: '4px 0 0' }}>{label}</p>
+    </div>
+  )
+}
+
+function RiskCell({ bucket }) {
+  const label =
+    bucket === 'LOW' ? '✓ LOW' : bucket === 'MEDIUM' ? '⚠ MEDIUM' : '✕ HIGH'
+  const pillStyle =
+    bucket === 'LOW'
+      ? semanticPillStyle('PASS')
+      : bucket === 'MEDIUM'
+      ? semanticPillStyle('WARN')
+      : semanticPillStyle('FAIL')
+  return <span style={pillStyle}>{label}</span>
 }
 
 export default Dashboard

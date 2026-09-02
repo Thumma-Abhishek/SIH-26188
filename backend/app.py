@@ -823,7 +823,7 @@ if __name__ == '__main__':
     )
 
     print(
-        "Backend running at http://localhost:5000"
+        "Backend running at http://localhost:5001"
     )
 
     print("API Endpoints:")
@@ -856,6 +856,6 @@ if __name__ == '__main__':
 
     app.run(
         host='0.0.0.0',
-        port=5000,
+        port=5001,
         debug=True
     )
