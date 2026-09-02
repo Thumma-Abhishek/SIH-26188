@@ -62,5 +62,3 @@ Frontend (React) → Flask API → Modules:
 3. Upload expired Indian Passport → RED
 4. Upload passport + mismatched selfie → RED
 5. Show Dashboard stats
-
-
